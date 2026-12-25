@@ -1,0 +1,30 @@
+{
+    "version": 3,
+    "configurePresets": [
+        {
+            "name": "desktop",
+            "displayName": "Windows desktop (MinGW)",
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/build/desktop",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Release",
+                "CMAKE_C_COMPILER": "gcc",
+                "CMAKE_CXX_COMPILER": "g++"
+            }
+        },
+        {
+            "name": "web",
+            "displayName": "Web browser (Emscripten)",
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/build/web",
+            "toolchainFile": "C:/raylib/emsdk/upstream/emscripten/cmake/Modules/Platform/Emscripten.cmake",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Release"
+            }
+        }
+    ],
+    "buildPresets": [
+        { "name": "desktop", "configurePreset": "desktop" },
+        { "name": "web", "configurePreset": "web" }
+    ]
+}

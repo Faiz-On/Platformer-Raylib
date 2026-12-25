@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Platformer</title>
+    <style>
+        body {
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            background: #000;
+        }
+        /* fitting the 1920x1080 canvas in the window without stretching it */
+        #canvas {
+            width: min(100vw, 177.78vh) !important;
+            height: min(100vh, 56.25vw) !important;
+            outline: none;
+        }
+        #overlay {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 24px;
+            background: rgba(0, 0, 0, 0.85);
+            color: #fff;
+            font-family: sans-serif;
+            text-align: center;
+        }
+        #overlay[hidden] { display: none; }
+        #play {
+            padding: 16px 48px;
+            border: 0;
+            border-radius: 8px;
+            background: #ffd600;
+            color: #000;
+            font-size: 24px;
+            cursor: pointer;
+        }
+        #play:disabled { background: #888; cursor: wait; }
+    </style>
+</head>
+<body>
+    <canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas>
+    <div id="overlay">
+        <button id="play" disabled>Loading...</button>
+        <div>
+            Arrow keys: move and crouch<br>
+            X: jump &nbsp; Down + X: drop through a platform<br>
+            Z: attack &nbsp; P: pause &nbsp; `: volume
+        </div>
+    </div>
+    <script>
+        var canvas = document.getElementById("canvas");
+        var overlay = document.getElementById("overlay");
+        var play = document.getElementById("play");
+
+        var Module = {
+            canvas: canvas,
+            setStatus: function(text) {
+                // showing the download progress on the button
+                if (text && play.disabled) play.textContent = text;
+            },
+            onRuntimeInitialized: function() {
+                play.disabled = false;
+                play.textContent = "Click to play";
+            },
+            onAbort: function() {
+                overlay.hidden = false;
+                play.disabled = true;
+                play.textContent = "The game could not start";
+            }
+        };
+
+        // browsers only allow sound after a click
+        play.addEventListener("click", function() {
+            overlay.hidden = true;
+            canvas.focus();
+        });
+
+        // stopping the arrow keys and space from scrolling the page
+        window.addEventListener("keydown", function(e) {
+            if (e.key.startsWith("Arrow") || e.key === " ") e.preventDefault();
+        });
+    </script>
+    {{{ SCRIPT }}}
+</body>
+</html>

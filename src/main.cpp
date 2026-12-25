@@ -11,6 +11,9 @@
 #include "slime.hpp"
 #include "huntress.hpp"
 #include "bringerofdeath.hpp"
+#ifdef PLATFORM_WEB
+#include <emscripten.h>
+#endif
 
 enum class GameState {
     Start,
@@ -34,24 +37,48 @@ void CreateLevel2Platforms(std::vector<Platform>& platforms, int screenWidth, in
 void CreateLevel3Platforms(std::vector<Platform>& platforms, std::vector<Wall>& walls, int screenWidth, int screenHeight, int groundHeight);
 void CreateBossLevelPlatforms(std::vector<Platform>& platforms, std::vector<Wall>& walls, int screenWidth, int screenHeight, int groundHeight);
 
+#ifdef PLATFORM_WEB
+// giving control back to the browser until the next 60 FPS frame is due
+void WaitForNextWebFrame() {
+    static double nextFrameTime = 0.0;
+    double now = GetTime();
+    nextFrameTime += 1.0 / 60.0;
+
+    // starting again from now if the game fell behind (hidden tab)
+    if (nextFrameTime < now) {
+        nextFrameTime = now;
+    }
+    emscripten_sleep((unsigned int)((nextFrameTime - now) * 1000.0));
+}
+#endif
 
 int main() 
 {
+#ifndef PLATFORM_WEB
     SetConfigFlags(FLAG_FULLSCREEN_MODE | FLAG_WINDOW_TOPMOST);
+#endif
     InitWindow(1920, 1080, "Game");
 
     HideCursor();
 
+#ifdef PLATFORM_WEB
+    // keeping a fixed size on the web (the page scales the canvas)
+    int screenWidth = 1920;
+    int screenHeight = 1080;
+#else
     // Get Monitor Dimensions
     int monitor = GetCurrentMonitor();
     int screenWidth = GetMonitorWidth(monitor);
     int screenHeight = GetMonitorHeight(monitor);
+#endif
 
     const Vector2 screenSize = { (float)screenWidth, (float)screenHeight };
     
     SetWindowSize(screenWidth, screenHeight);
     
+#ifndef PLATFORM_WEB
     SetTargetFPS(60);
+#endif
     InitAudioDevice();
 
     float HUDfontSize = 64.0f;
@@ -127,7 +154,12 @@ int main()
     std::vector<Spear> spears;
 
     // Game loop
+#ifdef PLATFORM_WEB
+    while(true){
+        WaitForNextWebFrame();
+#else
     while(!WindowShouldClose()){
+#endif
         // Input handling for state transitions
         if (gameState == GameState::Start) {
             if (IsKeyPressed(KEY_V)) {
