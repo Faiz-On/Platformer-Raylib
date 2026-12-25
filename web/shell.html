@@ -55,24 +55,37 @@
             font-size: calc(64 * var(--px));
             line-height: 1;
         }
+        /* same place, tilt and green flashing the game gives the credit */
+        #credit {
+            left: calc(200 * var(--px));
+            top: calc(360 * var(--px));
+            color: #00ff29;
+            font-size: calc(55 * var(--px));
+            line-height: calc(72 * var(--px));
+            letter-spacing: calc(1 * var(--px));
+            white-space: nowrap;
+            transform: rotate(-30deg);
+            transform-origin: 0 0;
+            animation: fade 2.094s ease-in-out infinite;
+        }
         .controls {
-            top: calc(225 * var(--px));
+            top: calc(430 * var(--px));
             width: calc(440 * var(--px));
             margin: 0;
-            font-size: calc(44 * var(--px));
+            font-size: calc(38 * var(--px));
             line-height: 1.1;
             text-align: center;
             text-shadow: 0 calc(4 * var(--px)) 0 #2b1a1a;
         }
         .controls dt {
             color: #ffd600;
-            font-size: calc(56 * var(--px));
+            font-size: calc(46 * var(--px));
         }
-        .controls dd { margin: 0 0 calc(32 * var(--px)); }
+        .controls dd { margin: 0 0 calc(18 * var(--px)); }
         #left { left: calc(110 * var(--px)); }
         #right { right: calc(110 * var(--px)); }
 
-        /* same lettering and flashing as "Press v to start" */
+        /* flashing pixel lettering for the start prompt */
         #play {
             left: 0;
             top: calc(880 * var(--px));
@@ -124,8 +137,12 @@
             0%, 100% { opacity: 1; }
             50% { opacity: 0.3; }
         }
+        @keyframes fade {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
         @media (prefers-reduced-motion: reduce) {
-            #play, #corey, #start.ready #corey { animation: none; }
+            #play, #credit, #corey, #start.ready #corey { animation: none; }
         }
     </style>
 </head>
@@ -134,6 +151,7 @@
     <div id="start" style="--loaded: 0">
         <div id="status" role="status">Loading</div>
         <img id="logo" src="start/logo.png" alt="Not-So Bizarre Adventures of Corey">
+        <div id="credit">Made by Faizan Ali with &lt;3</div>
         <dl id="left" class="controls">
             <dt>Left / Right</dt><dd>Run</dd>
             <dt>X</dt><dd>Jump</dd>
@@ -156,6 +174,7 @@
         var statusText = document.getElementById("status");
         var play = document.getElementById("play");
         var ready = false;
+        var startClicked = false;
 
         // cutting the platform tile out of the game's tileset
         var tileset = new Image();
@@ -182,8 +201,7 @@
 
         function startGame(){
             if (!ready || start.hidden) return;
-            start.hidden = true;
-            canvas.focus();
+            startClicked = true;
             // key presses do not switch the sound on by themselves
             if (window.miniaudio && miniaudio.unlock) miniaudio.unlock();
         }
@@ -208,6 +226,18 @@
                 play.hidden = false;
                 play.focus();
             },
+            // the game reads the click and then hides this screen itself
+            takeStartClick: function(){
+                var clicked = startClicked;
+                startClicked = false;
+                return clicked;
+            },
+            showStartScreen: function(visible){
+                start.hidden = !visible;
+                startClicked = false;
+                if (visible) play.focus();
+                else canvas.focus();
+            },
             onAbort: showError
         };
         window.addEventListener("unhandledrejection", function(){
@@ -217,7 +247,7 @@
         // browsers only allow sound after a click or a key press
         start.addEventListener("click", startGame);
         window.addEventListener("keydown", function(e){
-            startGame();
+            if (e.key === "Enter" || e.key === " ") startGame();
             // stopping the arrow keys and space from scrolling the page
             if (e.key.startsWith("Arrow") || e.key === " ") e.preventDefault();
         });

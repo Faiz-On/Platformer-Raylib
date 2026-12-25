@@ -50,6 +50,20 @@ void WaitForNextWebFrame() {
     }
     emscripten_sleep((unsigned int)((nextFrameTime - now) * 1000.0));
 }
+
+// checking if "Click to start" was clicked on the web page
+bool WebStartClicked() {
+    return EM_ASM_INT({ return Module.takeStartClick(); });
+}
+
+// showing the page's title screen only while the game is in the start state
+void ShowWebStartScreen(bool visible) {
+    static bool isVisible = true;
+    if (visible != isVisible) {
+        isVisible = visible;
+        EM_ASM({ Module.showStartScreen($0); }, visible);
+    }
+}
 #endif
 
 int main() 
@@ -162,7 +176,12 @@ int main()
 #endif
         // Input handling for state transitions
         if (gameState == GameState::Start) {
-            if (IsKeyPressed(KEY_V)) {
+#ifdef PLATFORM_WEB
+            bool startPressed = WebStartClicked();
+#else
+            bool startPressed = IsKeyPressed(KEY_V);
+#endif
+            if (startPressed) {
                 gameState = GameState::Level1;
                 // Initialize Level 1
                 ClearEnemies(enemies);
@@ -248,6 +267,12 @@ int main()
         if (IsKeyPressed(KEY_GRAVE)) {
             volumeSliderActive = !volumeSliderActive;
         }
+#ifdef PLATFORM_WEB
+        // the web title screen has no volume slider
+        if (gameState == GameState::Start) {
+            volumeSliderActive = false;
+        }
+#endif
 
         // Adjust master volume when slider is active
         if (volumeSliderActive) {
@@ -479,6 +504,7 @@ int main()
         ClearBackground(BLACK);
 
         if (gameState == GameState::Start) {
+#ifndef PLATFORM_WEB
             // Draw only background image, game logo and start text
             DrawTexturePro(
                 background,
@@ -531,6 +557,7 @@ int main()
                 DrawRectangle(sliderX, sliderY, (int)(sliderWidth * masterVolume), sliderHeight, RAYWHITE);
                 DrawRectangleLines(sliderX, sliderY, sliderWidth, sliderHeight, LIGHTGRAY);
             }
+#endif
         }
         else {
             // Draw background layers for gameplay and pause
@@ -699,6 +726,9 @@ int main()
         }
 
         EndDrawing();
+#ifdef PLATFORM_WEB
+        ShowWebStartScreen(gameState == GameState::Start);
+#endif
     }
 
     // Clean up enemies
