@@ -11,6 +11,9 @@
 #include "slime.hpp"
 #include "huntress.hpp"
 #include "bringerofdeath.hpp"
+#ifdef PLATFORM_WEB
+#include <emscripten.h>
+#endif
 
 enum class GameState {
     Start,
@@ -34,24 +37,62 @@ void CreateLevel2Platforms(std::vector<Platform>& platforms, int screenWidth, in
 void CreateLevel3Platforms(std::vector<Platform>& platforms, std::vector<Wall>& walls, int screenWidth, int screenHeight, int groundHeight);
 void CreateBossLevelPlatforms(std::vector<Platform>& platforms, std::vector<Wall>& walls, int screenWidth, int screenHeight, int groundHeight);
 
+#ifdef PLATFORM_WEB
+// giving control back to the browser until the next 60 FPS frame is due
+void WaitForNextWebFrame() {
+    static double nextFrameTime = 0.0;
+    double now = GetTime();
+    nextFrameTime += 1.0 / 60.0;
+
+    // starting again from now if the game fell behind (hidden tab)
+    if (nextFrameTime < now) {
+        nextFrameTime = now;
+    }
+    emscripten_sleep((unsigned int)((nextFrameTime - now) * 1000.0));
+}
+
+// checking if "Click to start" was clicked on the web page
+bool WebStartClicked() {
+    return EM_ASM_INT({ return Module.takeStartClick(); });
+}
+
+// showing the page's title screen only while the game is in the start state
+void ShowWebStartScreen(bool visible) {
+    static bool isVisible = true;
+    if (visible != isVisible) {
+        isVisible = visible;
+        EM_ASM({ Module.showStartScreen($0); }, visible);
+    }
+}
+#endif
 
 int main() 
 {
+#ifndef PLATFORM_WEB
     SetConfigFlags(FLAG_FULLSCREEN_MODE | FLAG_WINDOW_TOPMOST);
+#endif
     InitWindow(1920, 1080, "Game");
 
     HideCursor();
 
+#ifdef PLATFORM_WEB
+    // keeping a fixed size on the web (the page scales the canvas)
+    int screenWidth = 1920;
+    int screenHeight = 1080;
+#else
     // Get Monitor Dimensions
     int monitor = GetCurrentMonitor();
     int screenWidth = GetMonitorWidth(monitor);
     int screenHeight = GetMonitorHeight(monitor);
+#endif
 
     const Vector2 screenSize = { (float)screenWidth, (float)screenHeight };
     
     SetWindowSize(screenWidth, screenHeight);
     
+#ifndef PLATFORM_WEB
     SetTargetFPS(60);
+#endif
     InitAudioDevice();
 
     float HUDfontSize = 64.0f;
@@ -127,10 +168,20 @@ int main()
     std::vector<Spear> spears;
 
     // Game loop
+#ifdef PLATFORM_WEB
+    while(true){
+        WaitForNextWebFrame();
+#else
     while(!WindowShouldClose()){
+#endif
         // Input handling for state transitions
         if (gameState == GameState::Start) {
-            if (IsKeyPressed(KEY_V)) {
+#ifdef PLATFORM_WEB
+            bool startPressed = WebStartClicked();
+#else
+            bool startPressed = IsKeyPressed(KEY_V);
+#endif
+            if (startPressed) {
                 gameState = GameState::Level1;
                 // Initialize Level 1
                 ClearEnemies(enemies);
@@ -216,6 +267,12 @@ int main()
         if (IsKeyPressed(KEY_GRAVE)) {
             volumeSliderActive = !volumeSliderActive;
         }
+#ifdef PLATFORM_WEB
+        // the web title screen has no volume slider
+        if (gameState == GameState::Start) {
+            volumeSliderActive = false;
+        }
+#endif
 
         // Adjust master volume when slider is active
         if (volumeSliderActive) {
@@ -447,6 +504,7 @@ int main()
         ClearBackground(BLACK);
 
         if (gameState == GameState::Start) {
+#ifndef PLATFORM_WEB
             // Draw only background image, game logo and start text
             DrawTexturePro(
                 background,
@@ -499,6 +557,7 @@ int main()
                 DrawRectangle(sliderX, sliderY, (int)(sliderWidth * masterVolume), sliderHeight, RAYWHITE);
                 DrawRectangleLines(sliderX, sliderY, sliderWidth, sliderHeight, LIGHTGRAY);
             }
+#endif
         }
         else {
             // Draw background layers for gameplay and pause
@@ -667,6 +726,9 @@ int main()
         }
 
         EndDrawing();
+#ifdef PLATFORM_WEB
+        ShowWebStartScreen(gameState == GameState::Start);
+#endif
     }
 
     // Clean up enemies
