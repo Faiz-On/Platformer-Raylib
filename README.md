@@ -18,8 +18,8 @@ Run `build/desktop/game.exe` from inside `build/desktop`.
 Then open http://localhost:8000 in a browser. Opening `index.html`
 directly does not work, it has to come from a web server.
 
-To put the game online, upload `index.html`, `index.js`, `index.wasm` and
-`index.data` from `build/web`.
+To put the game online, upload `index.html`, `index.js`, `index.wasm`,
+`index.data` and the `start` folder from `build/web`.
 
 ## Paths
 

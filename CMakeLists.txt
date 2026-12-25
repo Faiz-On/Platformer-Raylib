@@ -57,6 +57,24 @@ if(EMSCRIPTEN)
         -sALLOW_MEMORY_GROWTH=1
         "SHELL:--shell-file \"${WEB_SHELL}\""
         "SHELL:--preload-file \"${CMAKE_SOURCE_DIR}/resources@/resources\"")
+
+    # the start screen uses the game's own art while the game downloads
+    set(START_DIR "$<TARGET_FILE_DIR:game>/start")
+    set(RES "${CMAKE_SOURCE_DIR}/resources")
+    add_custom_command(TARGET game POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E make_directory "${START_DIR}"
+        COMMAND ${CMAKE_COMMAND} -E copy
+            "${RES}/background/background_layer_1.png"
+            "${START_DIR}/background.png"
+        COMMAND ${CMAKE_COMMAND} -E copy
+            "${RES}/logo1a.png" "${START_DIR}/logo.png"
+        COMMAND ${CMAKE_COMMAND} -E copy
+            "${RES}/char_red_1.png" "${START_DIR}/corey.png"
+        COMMAND ${CMAKE_COMMAND} -E copy
+            "${RES}/oak_woods_tileset.png" "${START_DIR}/tileset.png"
+        COMMAND ${CMAKE_COMMAND} -E copy
+            "${RES}/fonts/Chewy-Regular.ttf"
+            "${CMAKE_SOURCE_DIR}/web/pixel.ttf" "${START_DIR}")
 else()
     # putting the MinGW runtime inside the exe so no dlls are needed
     if(MINGW)

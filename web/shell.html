@@ -3,89 +3,222 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Platformer</title>
+    <title>Not-So Bizarre Adventures of Corey</title>
     <style>
+        @font-face {
+            font-family: "Pixel";
+            src: url("start/pixel.ttf");
+        }
+        @font-face {
+            font-family: "Chewy";
+            src: url("start/Chewy-Regular.ttf");
+        }
+        :root {
+            /* one pixel of the 1920x1080 game, scaled to the window */
+            --px: min(100vw / 1920, 100vh / 1080);
+        }
         body {
             margin: 0;
             height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
             overflow: hidden;
             background: #000;
         }
-        /* fitting the 1920x1080 canvas in the window without stretching it */
-        #canvas {
-            width: min(100vw, 177.78vh) !important;
-            height: min(100vh, 56.25vw) !important;
-            outline: none;
-        }
-        #overlay {
+        #canvas, #start {
             position: fixed;
             inset: 0;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 24px;
-            background: rgba(0, 0, 0, 0.85);
+            margin: auto;
+            width: calc(1920 * var(--px)) !important;
+            height: calc(1080 * var(--px)) !important;
+            outline: none;
+        }
+        #start {
+            overflow: hidden;
+            background: url("start/background.png") 0 0 / 100% 100%;
+            image-rendering: pixelated;
             color: #fff;
-            font-family: sans-serif;
+            font-family: "Chewy", sans-serif;
+            user-select: none;
+        }
+        #start[hidden], #play[hidden] { display: none; }
+        #start > * { position: absolute; }
+
+        /* same place and size as the logo on the title screen */
+        #logo {
+            left: calc(609 * var(--px));
+            top: calc(149.5 * var(--px));
+            width: calc(702 * var(--px));
+            image-rendering: auto;
+        }
+        #status {
+            left: calc(50 * var(--px));
+            top: calc(20 * var(--px));
+            font-size: calc(64 * var(--px));
+            line-height: 1;
+        }
+        .controls {
+            top: calc(225 * var(--px));
+            width: calc(440 * var(--px));
+            margin: 0;
+            font-size: calc(44 * var(--px));
+            line-height: 1.1;
             text-align: center;
+            text-shadow: 0 calc(4 * var(--px)) 0 #2b1a1a;
         }
-        #overlay[hidden] { display: none; }
+        .controls dt {
+            color: #ffd600;
+            font-size: calc(56 * var(--px));
+        }
+        .controls dd { margin: 0 0 calc(32 * var(--px)); }
+        #left { left: calc(110 * var(--px)); }
+        #right { right: calc(110 * var(--px)); }
+
+        /* same lettering and flashing as "Press v to start" */
         #play {
-            padding: 16px 48px;
+            left: 0;
+            top: calc(880 * var(--px));
+            width: 100%;
+            padding: 0;
             border: 0;
-            border-radius: 8px;
-            background: #ffd600;
-            color: #000;
-            font-size: 24px;
+            outline: none;
+            background: none;
+            color: #ffd600;
+            font: calc(96 * var(--px)) / 1 "Pixel", monospace;
             cursor: pointer;
+            animation: flash 2.094s ease-in-out infinite;
         }
-        #play:disabled { background: #888; cursor: wait; }
+        #play:hover { color: #fff; }
+
+        /* the ground is the loading bar and Corey runs on its edge */
+        #ground {
+            left: 0;
+            bottom: 0;
+            width: calc(var(--loaded) * 100%);
+            height: calc(80 * var(--px));
+            background-size: calc(24 * var(--px)) 100%;
+        }
+        #corey {
+            --col: 0;
+            left: calc((var(--loaded) * 1750 - 40) * var(--px));
+            bottom: calc(80 * var(--px));
+            width: calc(196 * var(--px));
+            height: calc(196 * var(--px));
+            background: url("start/corey.png") 0 calc(-392 * var(--px));
+            background-size: calc(1568 * var(--px)) auto;
+            animation: run 0.8s steps(8) infinite;
+        }
+        #start.ready #corey {
+            background-position-y: 0;
+            animation: idle 0.6s steps(6) infinite;
+        }
+        #start.failed #corey { animation: none; }
+
+        @keyframes run {
+            from { background-position-x: 0; }
+            to { background-position-x: calc(-1568 * var(--px)); }
+        }
+        @keyframes idle {
+            from { background-position-x: 0; }
+            to { background-position-x: calc(-1176 * var(--px)); }
+        }
+        @keyframes flash {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            #play, #corey, #start.ready #corey { animation: none; }
+        }
     </style>
 </head>
 <body>
     <canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas>
-    <div id="overlay">
-        <button id="play" disabled>Loading...</button>
-        <div>
-            Arrow keys: move and crouch<br>
-            X: jump &nbsp; Down + X: drop through a platform<br>
-            Z: attack &nbsp; P: pause &nbsp; `: volume
-        </div>
+    <div id="start" style="--loaded: 0">
+        <div id="status" role="status">Loading</div>
+        <img id="logo" src="start/logo.png" alt="Not-So Bizarre Adventures of Corey">
+        <dl id="left" class="controls">
+            <dt>Left / Right</dt><dd>Run</dd>
+            <dt>X</dt><dd>Jump</dd>
+            <dt>Down</dt><dd>Crouch</dd>
+            <dt>Down + X</dt><dd>Drop down</dd>
+        </dl>
+        <dl id="right" class="controls">
+            <dt>Z</dt><dd>Attack</dd>
+            <dt>Z + Z</dt><dd>Combo</dd>
+            <dt>P</dt><dd>Pause</dd>
+            <dt>~</dt><dd>Volume</dd>
+        </dl>
+        <button id="play" hidden>Click to start</button>
+        <div id="ground"></div>
+        <div id="corey"></div>
     </div>
     <script>
         var canvas = document.getElementById("canvas");
-        var overlay = document.getElementById("overlay");
+        var start = document.getElementById("start");
+        var statusText = document.getElementById("status");
         var play = document.getElementById("play");
+        var ready = false;
+
+        // cutting the platform tile out of the game's tileset
+        var tileset = new Image();
+        tileset.onload = function(){
+            var tile = document.createElement("canvas");
+            tile.width = 24;
+            tile.height = 24;
+            tile.getContext("2d").drawImage(tileset, -288, -192);
+            document.getElementById("ground").style.backgroundImage =
+                "url(" + tile.toDataURL() + ")";
+        };
+        tileset.src = "start/tileset.png";
+
+        function showProgress(loaded){
+            start.style.setProperty("--loaded", loaded);
+        }
+
+        function showError(){
+            start.hidden = false;
+            start.classList.add("failed");
+            play.hidden = true;
+            statusText.textContent = "Could not start, try reloading";
+        }
+
+        function startGame(){
+            if (!ready || start.hidden) return;
+            start.hidden = true;
+            canvas.focus();
+            // key presses do not switch the sound on by themselves
+            if (window.miniaudio && miniaudio.unlock) miniaudio.unlock();
+        }
 
         var Module = {
             canvas: canvas,
-            setStatus: function(text) {
-                // showing the download progress on the button
-                if (text && play.disabled) play.textContent = text;
+            setStatus: function(text){
+                // text looks like "Downloading data... (123/456)"
+                var parts = /\((\d+)\/(\d+)\)/.exec(text);
+                if (parts && !ready){
+                    var loaded = parts[1] / parts[2];
+                    showProgress(loaded);
+                    statusText.textContent =
+                        "Loading: " + Math.floor(loaded * 100) + "%";
+                }
             },
-            onRuntimeInitialized: function() {
-                play.disabled = false;
-                play.textContent = "Click to play";
+            onRuntimeInitialized: function(){
+                ready = true;
+                showProgress(1);
+                statusText.textContent = "";
+                start.classList.add("ready");
+                play.hidden = false;
+                play.focus();
             },
-            onAbort: function() {
-                overlay.hidden = false;
-                play.disabled = true;
-                play.textContent = "The game could not start";
-            }
+            onAbort: showError
         };
-
-        // browsers only allow sound after a click
-        play.addEventListener("click", function() {
-            overlay.hidden = true;
-            canvas.focus();
+        window.addEventListener("unhandledrejection", function(){
+            if (!ready) showError();
         });
 
-        // stopping the arrow keys and space from scrolling the page
-        window.addEventListener("keydown", function(e) {
+        // browsers only allow sound after a click or a key press
+        start.addEventListener("click", startGame);
+        window.addEventListener("keydown", function(e){
+            startGame();
+            // stopping the arrow keys and space from scrolling the page
             if (e.key.startsWith("Arrow") || e.key === " ") e.preventDefault();
         });
     </script>
