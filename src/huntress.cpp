@@ -369,8 +369,6 @@ void Huntress::Update(const std::vector<Platform>& platforms, const std::vector<
 
 
     }
-
-    // Update spear (platform collisions, lifetime)
     UpdateSpear(platforms, walls, player);
 }
 

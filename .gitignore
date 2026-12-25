@@ -2,3 +2,6 @@
 *.dsym
 main
 build/
+raylib cmds.txt
+mygame_linux
+/resources/enemies/Bringer-Of-Death/

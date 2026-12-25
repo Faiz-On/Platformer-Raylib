@@ -1,6 +1,5 @@
 #include "bringerofdeath.hpp"
 #include "fighter.hpp"
-// #include <algorithm>
 #include <cmath>
 
 static AnimDef IDLE  = {0, 0, 8, 10}; 
