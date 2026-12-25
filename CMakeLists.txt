@@ -9,6 +9,16 @@ endif()
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+# the boss sprites are not in the repo as their licence forbids sharing them
+set(BOSS_SPRITES "resources/enemies/Bringer-Of-Death/SpriteSheet")
+set(BOSS_SHEET "${BOSS_SPRITES}/Bringer-of-Death-SpritSheet.png")
+if(NOT EXISTS "${CMAKE_SOURCE_DIR}/${BOSS_SHEET}")
+    message(FATAL_ERROR
+        "The boss sprites are missing. Download them from "
+        "https://clembod.itch.io/bringer-of-death-free and extract them "
+        "so that this file exists: ${BOSS_SHEET}")
+endif()
+
 # raylib is compiled from source, once per platform
 set(RAYLIB_DIR "C:/raylib/raylib" CACHE PATH "Folder with the raylib source")
 

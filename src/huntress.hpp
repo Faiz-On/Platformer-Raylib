@@ -5,8 +5,6 @@
 #include "animation.h"
 #include "enemy.hpp"
 
-// class Fighter; // forward declaration
-
 // Spear projectile struct
 struct Spear {
     Vector2 position;
@@ -14,7 +12,6 @@ struct Spear {
     float width;
     float height;
     bool alive;
-    
     Rectangle GetRect() const {
         return Rectangle{ position.x, position.y, width*2.50f, height*2.50f };
     }
@@ -37,15 +34,12 @@ public:
     void LoadSharedTexture();
     void UnloadSharedTexture();
     const std::vector<Spear>& GetSpears() const { return spears; }
-
 private:
     static Texture2D sharedAtlas;
     static Texture2D spearAtlas;
     static constexpr float HITBOX_OFFSET_X = 135.0f;
     static constexpr float HITBOX_OFFSET_Y = 133.0f;
     AtlasInfo atlasInfo;
-    // spriteAnimation attack1Anim;
-    // spriteAnimation attack2Anim;
     spriteAnimation attack3Anim;
     spriteAnimation spearAnim;
     spriteAnimation hurtAnim;
@@ -54,10 +48,8 @@ private:
     spriteAnimation fallAnim;
     spriteAnimation idleAnim;
     spriteAnimation runAnim;
-
     int textureWidth;
     int textureHeight;
-
     Vector2 position;
     float scale;
     int width;
@@ -66,8 +58,6 @@ private:
     float speedY;
     bool isOnGround;
     bool facingRight;
-
-
     float maxHealth;
     float health;
     bool isFallingThrough;
@@ -76,7 +66,6 @@ private:
     bool isLanding;
     bool isDying;
     bool isDeadFinal;
-
     int moveDir;
     float walkingTimer;
     float idleTimer;

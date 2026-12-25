@@ -14,7 +14,6 @@ void Platform::Draw(Texture2D tileset, int tileWidth, int tileHeight, int tileRo
         (float)tileWidth,
         (float)tileHeight
     };
-    
     // Draw tiles to fill the platform width
     for (float x = rect.x; x < rect.x + rect.width; x += tileWidth) {
         Rectangle destRec = {x, rect.y, (float)tileWidth, rect.height};
